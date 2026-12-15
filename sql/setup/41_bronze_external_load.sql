@@ -1,0 +1,55 @@
+-- =============================================================================
+-- Setup 41 - BRONZE: load the raw external risk data (648 rows)
+-- =============================================================================
+-- Runs as ACCOUNTADMIN, which inherits WS_RISK_PROVIDER through SYSADMIN, so the
+-- Risk role never needs access to the workshop's file stage.
+-- TRUNCATE + COPY ... FORCE makes it safe to run again (no duplicates).
+-- ARRAY and VARIANT columns were exported as JSON text and are restored with PARSE_JSON.
+-- Expected rows: regions 9, trade 150, contracts 12, risk scores 86,
+--                supplier links 381, bottlenecks 10.
+-- Load logic adapted from the sap_ws_202611 workshop.
+-- =============================================================================
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE WS_DM_WH;
+USE SCHEMA WS_RISK_DB.BRONZE;
+
+TRUNCATE TABLE REGIONS_EXTERNAL;
+COPY INTO REGIONS_EXTERNAL
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/regions_external.csv
+    FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;
+
+TRUNCATE TABLE TRADE_DATA_EXTERNAL;
+COPY INTO TRADE_DATA_EXTERNAL
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/trade_data_external.csv
+    FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;
+
+TRUNCATE TABLE CUSTOMER_CONTRACTS;
+COPY INTO CUSTOMER_CONTRACTS
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/customer_contracts.csv
+    FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;
+
+TRUNCATE TABLE RISK_SCORES_PREDICTIONS;
+COPY INTO RISK_SCORES_PREDICTIONS
+    (SCORE_ID, NODE_ID, NODE_TYPE, RISK_SCORE, RISK_CATEGORY, CONFIDENCE,
+     EMBEDDING, CONTRIBUTING_FACTORS, MODEL_VERSION, CALCULATED_AT)
+FROM (
+    SELECT $1, $2, $3, $4, $5, $6,
+           PARSE_JSON($7)::ARRAY, PARSE_JSON($8), $9, $10
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/risk_scores_predictions.csv
+)
+FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;
+
+TRUNCATE TABLE SUPPLIER_LINKS_PREDICTIONS;
+COPY INTO SUPPLIER_LINKS_PREDICTIONS
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/supplier_links_predictions.csv
+    FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;
+
+TRUNCATE TABLE BOTTLENECKS_PREDICTIONS;
+COPY INTO BOTTLENECKS_PREDICTIONS
+    (BOTTLENECK_ID, NODE_ID, NODE_TYPE, DEPENDENT_COUNT, DEPENDENT_NODES,
+     IMPACT_SCORE, DESCRIPTION, MITIGATION_STATUS, IDENTIFIED_AT)
+FROM (
+    SELECT $1, $2, $3, $4, PARSE_JSON($5)::ARRAY, $6, $7, $8, $9
+    FROM @WS_DM_KIT.PUBLIC.KIT_FILES/external/bottlenecks_predictions.csv
+)
+FILE_FORMAT = (FORMAT_NAME = WS_RISK_DB.BRONZE.CSV_FORMAT) ON_ERROR = ABORT_STATEMENT FORCE = TRUE;

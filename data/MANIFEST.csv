@@ -1,0 +1,11 @@
+file,loaded_into,expected_rows,sha256
+data/sap/s4custom_vendors.csv,"""S4_ZVENDORINFO_DP_DELTA_SHARING_V1"".""s4_zvendorinfo_dp_srv:v1"".""s4custom_vendors""",50,3fbe818d673066310f6e8a379338896966f4cb00a1a87be80da835e03ac7edbd
+data/sap/s4custom_materials.csv,"""S4_ZMATERIALS_DP_DELTA_SHARING_V1"".""s4_zmaterials_dp_srv:v1"".""s4custom_materials""",26,ac54666cd6ffded584a0de5d0764809520ed1708bd4d382a22dfac51e261cdf7
+data/sap/s4custom_purchase_orders.csv,"""S4_ZPURCHASEORDERS_DP_DELTA_SHARING_V1"".""s4_zpurchaseorders_dp_srv:v1"".""s4custom_purchase_orders""",120,9ebfa5ac8641d43691c9f3bf17cca63f592977b8de742defc70e65d469ed14d4
+data/sap/s4custom_billofmaterials.csv,"""S4_ZBILLOFMATERIALS_DP_DELTA_SHARING_V1"".""s4_zbillofmaterials_dp_srv:v1"".""s4custom_billofmaterials""",23,e546cbe18e8da48aefffa445b935341a161871106f5df34523d82d1a282d4b87
+data/external/regions_external.csv,WS_RISK_DB.BRONZE.REGIONS_EXTERNAL,9,03288178ec68a8e732f8439f43f885886f4e4044f1fd37e55e4da4b67c3fe64e
+data/external/trade_data_external.csv,WS_RISK_DB.BRONZE.TRADE_DATA_EXTERNAL,150,bb79f70a5e27a838e0f58408ae44aec3fe898611cda120d54760b192ef3f3ca4
+data/external/customer_contracts.csv,WS_RISK_DB.BRONZE.CUSTOMER_CONTRACTS,12,6c6fdb6a5736e8cddcd607a314e4dc657c01c23fcace2adafbfcb242bc376dde
+data/external/risk_scores_predictions.csv,WS_RISK_DB.BRONZE.RISK_SCORES_PREDICTIONS,86,9894af54c5adfb24ae8de1a913a49c0251593827cb938b2f80ed2d7804e103e0
+data/external/supplier_links_predictions.csv,WS_RISK_DB.BRONZE.SUPPLIER_LINKS_PREDICTIONS,381,ef1ae051a130f42fb65af9297638dc52591408c77b45e1f312a8c6a5112aed49
+data/external/bottlenecks_predictions.csv,WS_RISK_DB.BRONZE.BOTTLENECKS_PREDICTIONS,10,7dda582e028d194de5c3eeb209b42b9937155cd68598b9927f3d5bcefc072cc1
