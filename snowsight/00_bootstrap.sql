@@ -1,5 +1,5 @@
 -- =============================================================================
--- STEP 1 - Bootstrap: connect your Snowflake account to the workshop repository
+-- PRE-WORK STEP 3 - Bootstrap: connect your Snowflake account to the workshop repository
 -- =============================================================================
 -- This is the ONLY file you copy and paste by hand. Every other file you open
 -- from your Git workspace.
@@ -8,7 +8,7 @@
 --   1. In a browser tab, open
 --      https://raw.githubusercontent.com/alphathia/datamesh_ws_content/main/snowsight/00_bootstrap.sql
 --      Press Ctrl/Cmd + A (select all), then Ctrl/Cmd + C (copy).
---   2. In Snowsight: Projects > Workspaces (left navigation) > My Workspace > + Add new > SQL File.
+--   2. In Snowsight: Workspaces (left navigation) > My Workspace > + Add new > SQL File.
 --      Paste, set the role to ACCOUNTADMIN, then click Run All.
 --
 -- WHAT IT CREATES (all removed again by snowsight/99_remove_setup.sql)

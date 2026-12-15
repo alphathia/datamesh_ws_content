@@ -17,7 +17,7 @@
 -- EXPECTED RESULT (last statement): 7 rows, every RESULT = REMOVED
 --   (the SAP snapshot row reads KEPT if sap_ws_202611 is installed).
 -- AFTERWARDS: delete your Git workspace in the UI:
---   Projects > Workspaces > workspace selector > datamesh_ws > ... > Delete.
+--   Workspaces > workspace selector > datamesh_ws > ... > Delete.
 -- =============================================================================
 USE ROLE ACCOUNTADMIN;
 

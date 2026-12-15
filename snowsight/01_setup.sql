@@ -1,5 +1,5 @@
 -- =============================================================================
--- STEP 3 - Workshop setup: one run builds everything you need for the labs
+-- PRE-WORK STEP 5 - Workshop setup: one run builds everything you need for the labs
 -- =============================================================================
 -- HOW TO RUN: open this file in your Git workspace (datamesh_ws), set the role to
 -- ACCOUNTADMIN, click Run All. Takes about 2 to 3 minutes. Safe to run again: a second
