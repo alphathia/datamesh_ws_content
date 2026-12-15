@@ -361,7 +361,12 @@ $$;
 --   ACCESS_ROLES      roles in this account that get access without asking (may be empty)
 --   REQUEST_APPROVAL  TRUE: everyone can discover the product and request access, and the
 --                     owner approves requests in Snowsight
-CREATE OR REPLACE PROCEDURE LISTING_MANIFEST(PRODUCT_NAME VARCHAR, ACCESS_ROLES ARRAY, REQUEST_APPROVAL BOOLEAN)
+--   EXISTING_MANIFEST optional: the listing's current manifest. Access the owner has already
+--                     granted (for example by approving a request in Snowsight) is kept, so
+--                     re-publishing a listing never takes access away.
+DROP PROCEDURE IF EXISTS LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN);   -- earlier 3-argument version
+CREATE OR REPLACE PROCEDURE LISTING_MANIFEST(PRODUCT_NAME VARCHAR, ACCESS_ROLES ARRAY, REQUEST_APPROVAL BOOLEAN,
+                                             EXISTING_MANIFEST VARCHAR DEFAULT NULL)
     RETURNS VARCHAR
     LANGUAGE PYTHON
     RUNTIME_VERSION = '3.11'
@@ -375,7 +380,7 @@ import json, re, yaml
 
 REPO = 'https://github.com/alphathia/datamesh_ws_content/blob/main/'
 
-def run(session, product_name, access_roles, request_approval):
+def run(session, product_name, access_roles, request_approval, existing_manifest=None):
     rows = session.sql("SELECT CONTRACT, CONTRACT_FILE FROM WS_GOVERNANCE_DB.STANDARDS.DATA_CONTRACTS WHERE PRODUCT_NAME = ?",
                        params=[product_name]).collect()
     if not rows:
@@ -416,8 +421,18 @@ def run(session, product_name, access_roles, request_approval):
 
     targets = {'discovery': [{'all_internal_accounts': True}]}
     roles = [str(r) for r in (access_roles or [])]
-    if roles:
-        targets['access'] = [{'account': account, 'roles': roles}]
+    access = [{'account': account, 'roles': roles}] if roles else []
+    # Keep access the owner has already granted (approved requests are written into the manifest).
+    if existing_manifest:
+        old = (yaml.safe_load(existing_manifest) or {}).get('organization_targets') or {}
+        for t in (old.get('access') or []):
+            same = [a for a in access if str(a.get('account')) == str(t.get('account')) and 'roles' in a and 'roles' in t]
+            if same:
+                same[0]['roles'] += [str(r) for r in t['roles'] if str(r) not in same[0]['roles']]
+            elif t not in access:
+                access.append(t)
+    if access:
+        targets['access'] = access
     m = {
         'title': p.get('title') or p['name'],
         'description': description,
@@ -456,9 +471,9 @@ GRANT USAGE ON PROCEDURE REGISTER_CONTRACT(VARCHAR, BOOLEAN) TO ROLE WS_FINANCE_
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_RISK_PROVIDER;
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_FINANCE_CONSUMER;
-GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_PROCUREMENT_PROVIDER;
-GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_RISK_PROVIDER;
-GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_FINANCE_CONSUMER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN, VARCHAR) TO ROLE WS_PROCUREMENT_PROVIDER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN, VARCHAR) TO ROLE WS_RISK_PROVIDER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN, VARCHAR) TO ROLE WS_FINANCE_CONSUMER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_RISK_PROVIDER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_FINANCE_CONSUMER;

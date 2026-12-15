@@ -12,7 +12,9 @@
 -- =============================================================================
 USE ROLE ACCOUNTADMIN;
 
--- 1. Listings and shares for the workshop data products (created from Lab 2 onwards).
+-- 1. Listings and shares for the workshop data products (created from Lab 2 onwards): every
+--    one named DP_* or WS_*, or owned by a workshop domain role (so a listing created in the
+--    Snowsight form under another name is removed too).
 --    Published listings are unpublished first; draft listings are dropped too, because a
 --    leftover draft blocks the share from being attached to a new listing.
 EXECUTE IMMEDIATE $$
@@ -23,7 +25,8 @@ BEGIN
   LET rl RESULTSET := (SHOW LISTINGS);
   LET cl CURSOR FOR rl;
   FOR r IN cl DO
-    IF (STARTSWITH(r."name", 'DP_') OR STARTSWITH(r."name", 'WS_')) THEN
+    IF (STARTSWITH(r."name", 'DP_') OR STARTSWITH(r."name", 'WS_')
+        OR r."owner" IN ('WS_PROCUREMENT_PROVIDER', 'WS_RISK_PROVIDER', 'WS_FINANCE_CONSUMER', 'WS_DATA_GOVERNOR')) THEN
       BEGIN
         EXECUTE IMMEDIATE 'ALTER LISTING "' || r."name" || '" UNPUBLISH';
       EXCEPTION WHEN OTHER THEN NULL;  -- drafts cannot be unpublished
@@ -35,7 +38,8 @@ BEGIN
   LET rs RESULTSET := (SHOW SHARES);
   LET cs CURSOR FOR rs;
   FOR r IN cs DO
-    IF (r."kind" = 'OUTBOUND' AND (STARTSWITH(r."name", 'DP_') OR STARTSWITH(r."name", 'WS_'))) THEN
+    IF (r."kind" = 'OUTBOUND' AND (STARTSWITH(r."name", 'DP_') OR STARTSWITH(r."name", 'WS_')
+        OR r."owner" IN ('WS_PROCUREMENT_PROVIDER', 'WS_RISK_PROVIDER', 'WS_FINANCE_CONSUMER', 'WS_DATA_GOVERNOR'))) THEN
       EXECUTE IMMEDIATE 'DROP SHARE IF EXISTS "' || r."name" || '"';
       n_share := n_share + 1;
     END IF;
