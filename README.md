@@ -23,6 +23,9 @@ Follow **[docs/PREWORK_GUIDE.md](docs/PREWORK_GUIDE.md)**. You will:
 | Lab | Guide |
 | --- | --- |
 | 0 | [Readiness check and tour of the domain foundation](labs/lab0_readiness_and_foundation.md) |
+| 1 | [Data as a Product](labs/lab1_data_as_a_product.md) |
+| 2 | [Internal Sharing](labs/lab2_internal_sharing.md) |
+| 3 | [Internal Marketplace](labs/lab3_internal_marketplace.md) |
 | 1 to 6 | Added as the workshop is built |
 
 ## Clean up
