@@ -15,11 +15,12 @@
 --   50  SILVER: domain-private views
 --   60  GOLD: dynamic tables, the candidate data products
 --   70  Governance tags on every domain database
+--   75  Governance standards library: quality check, contacts, contract registry
 --   80  Legacy central BI report VW_SUPPLIER_RISK
 --   90  Summary (the checkpoint below)
 -- It creates no listings and no shares; you publish data products yourself in Lab 2.
 --
--- CHECKPOINT (expected result of the LAST statement): 8 rows, every RESULT = PASS
+-- CHECKPOINT (expected result of the LAST statement): 9 rows, every RESULT = PASS
 --   1 Domain roles                         4
 --   2 SAP bronze rows (4 tables)           219
 --   3 External bronze rows (6 tables)      648
@@ -28,6 +29,7 @@
 --   6 DP_OPEN_PURCHASE_ORDERS_V1 rows      35
 --   7 DP_SUPPLIER_RISK_V1 rows             50
 --   8 Legacy VW_SUPPLIER_RISK rows         50
+--   9 Governance standards library objects 8
 --
 -- Snowflake term: EXECUTE IMMEDIATE FROM runs a SQL file stored in the Git repository,
 -- so you do not have to open each file yourself.
@@ -51,6 +53,7 @@ EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/41_
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/50_silver_views.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/60_gold_dynamic_tables.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/70_governance_tags.sql;
+EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/75_quality_library.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/80_legacy_report_view.sql;
 
 -- CHECKPOINT

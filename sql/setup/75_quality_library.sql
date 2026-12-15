@@ -64,7 +64,9 @@ WHEN NOT MATCHED THEN INSERT (KEY_DATE_NAME, KEY_DATE, DESCRIPTION) VALUES (s.KE
 
 -- Custom quality check: how many dates in a column lie before the quality key date?
 -- On open purchase orders, these are deliveries that are overdue.
-CREATE OR REPLACE DATA METRIC FUNCTION PAST_DUE_COUNT(ARG_T TABLE(ARG_D DATE))
+-- IF NOT EXISTS, not OR REPLACE: replacing a data metric function detaches it from every
+-- table that uses it, which would silently remove the checks you attach in Lab 1.
+CREATE DATA METRIC FUNCTION IF NOT EXISTS PAST_DUE_COUNT(ARG_T TABLE(ARG_D DATE))
     RETURNS NUMBER
     COMMENT = 'Enterprise standard: number of dates before the QUALITY_KEY_DATE (e.g. overdue open orders)'
 AS
@@ -337,7 +339,8 @@ def run(session, product_name):
         ev = q(session, "SELECT EXPECTATION_NAME, VALUE, EXPECTATION_VIOLATED FROM TABLE(SYSTEM$EVALUATE_DATA_QUALITY_EXPECTATIONS(REF_ENTITY_NAME => ?))", [fq])
     except Exception:
         ev = []
-    got = {r[0]: (r[1], r[2]) for r in ev}
+    # EXPECTATION_VIOLATED can come back as text ('TRUE'/'FALSE'), so compare as text.
+    got = {r[0]: (r[1], str(r[2]).strip().upper() == 'TRUE') for r in ev}
     for i, ch in enumerate(c['quality']['checks'], 1):
         nm = ch['name']
         if nm not in got:
@@ -374,6 +377,13 @@ GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_FINANCE_CONSUMER;
 GRANT SELECT ON TABLE KEY_DATES TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT SELECT ON TABLE KEY_DATES TO ROLE WS_RISK_PROVIDER;
 GRANT SELECT ON TABLE KEY_DATES TO ROLE WS_FINANCE_CONSUMER;
+-- Domain owners label their own products with the enterprise tags.
+GRANT APPLY ON TAG DOMAIN     TO ROLE WS_PROCUREMENT_PROVIDER;
+GRANT APPLY ON TAG DOMAIN     TO ROLE WS_RISK_PROVIDER;
+GRANT APPLY ON TAG DOMAIN     TO ROLE WS_FINANCE_CONSUMER;
+GRANT APPLY ON TAG DATA_OWNER TO ROLE WS_PROCUREMENT_PROVIDER;
+GRANT APPLY ON TAG DATA_OWNER TO ROLE WS_RISK_PROVIDER;
+GRANT APPLY ON TAG DATA_OWNER TO ROLE WS_FINANCE_CONSUMER;
 GRANT APPLY ON CONTACT PROCUREMENT_DATA_TEAM TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT APPLY ON CONTACT RISK_DATA_TEAM        TO ROLE WS_RISK_PROVIDER;
 GRANT APPLY ON CONTACT FINANCE_DATA_TEAM     TO ROLE WS_FINANCE_CONSUMER;

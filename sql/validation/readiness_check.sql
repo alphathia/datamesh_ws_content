@@ -6,7 +6,7 @@
 --
 -- EXPECTED RESULT: one table. The first row reads
 --     R00  OVERALL  READY  ...  PASS
--- followed by 21 rows, every RESULT = PASS.
+-- followed by 22 rows (R01 to R22), every RESULT = PASS.
 --
 -- IF OVERALL SAYS NOT READY: its FIX column names the ROOT CAUSE row(s). Fix those
 -- first, using their FIX column, then run this check again. One broken object can
@@ -47,6 +47,8 @@ DECLARE
   st_master  VARCHAR DEFAULT 'MISSING';
   st_open    VARCHAR DEFAULT 'MISSING';
   st_risk    VARCHAR DEFAULT 'MISSING';
+  n_lib      INTEGER DEFAULT 0;
+  n_x        INTEGER DEFAULT 0;
   rw_master  INTEGER DEFAULT 0;
   rw_open    INTEGER DEFAULT 0;
   rw_risk    INTEGER DEFAULT 0;
@@ -255,6 +257,30 @@ BEGIN
   rows_out := ARRAY_APPEND(rows_out, OBJECT_CONSTRUCT('id', 'R15', 'chk', 'Organisation profile INTERNAL exists',
       'exp', 'INTERNAL', 'act', :a, 'ok', :a = 'INTERNAL',
       'fix', 'Pre-work step 6: Data sharing > Internal sharing > Create listing, then Cancel. Wait one minute and run this check again.'));
+
+  -- R22 Governance standards library (needed from Lab 1 onwards) ----------------
+  BEGIN
+    LET rd RESULTSET := (SHOW DATA METRIC FUNCTIONS LIKE 'PAST_DUE_COUNT' IN SCHEMA WS_GOVERNANCE_DB.STANDARDS);
+    LET cd CURSOR FOR rd;
+    FOR r IN cd DO n_lib := n_lib + 1; END FOR;
+    LET rk RESULTSET := (SHOW CONTACTS IN SCHEMA WS_GOVERNANCE_DB.STANDARDS);
+    LET ck CURSOR FOR rk;
+    FOR r IN ck DO
+      IF (r."name" IN ('PROCUREMENT_DATA_TEAM', 'RISK_DATA_TEAM', 'FINANCE_DATA_TEAM')) THEN n_lib := n_lib + 1; END IF;
+    END FOR;
+    SELECT x.N INTO :n_x FROM (SELECT
+        (SELECT COUNT(*) FROM WS_GOVERNANCE_DB.INFORMATION_SCHEMA.PROCEDURES
+          WHERE PROCEDURE_SCHEMA = 'STANDARDS' AND PROCEDURE_NAME IN ('REGISTER_CONTRACT', 'CHECK_PRODUCT'))
+      + (SELECT COUNT(*) FROM WS_GOVERNANCE_DB.STANDARDS.KEY_DATES WHERE KEY_DATE_NAME = 'QUALITY_KEY_DATE')
+      + (SELECT COUNT(*) FROM WS_GOVERNANCE_DB.INFORMATION_SCHEMA.TABLES
+          WHERE TABLE_SCHEMA = 'STANDARDS' AND TABLE_NAME = 'DATA_CONTRACTS') AS N) x;
+    n_lib := n_lib + n_x;
+    a := n_lib::VARCHAR;
+  EXCEPTION WHEN OTHER THEN a := 'MISSING: WS_GOVERNANCE_DB.STANDARDS cannot be read';
+  END;
+  rows_out := ARRAY_APPEND(rows_out, OBJECT_CONSTRUCT('id', 'R22', 'chk', 'Governance: standards library (quality check, contract procedures, contacts, key date, registry)',
+      'exp', '8', 'act', :a, 'ok', :a = '8',
+      'fix', 'The governance standards library is incomplete. Run snowsight/01_setup.sql again: it re-creates the missing objects and keeps the checks you attached in Lab 1.'));
 
   -- R16-R21 Access boundaries, tested with secondary roles OFF ------------------
   -- Each test: switch to the domain role, switch secondary roles off, run one query.

@@ -106,7 +106,7 @@ The workspace is read-only towards GitHub: you can open, edit and run files, but
 2. Check that the role above the editor is **ACCOUNTADMIN**.
 3. Click **Run All**. It takes about 1 to 3 minutes.
 
-**CHECKPOINT 5.** The last result has **8 rows**, every RESULT = **PASS**:
+**CHECKPOINT 5.** The last result has **9 rows**, every RESULT = **PASS**:
 
 | NO | ITEM | EXPECTED |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ The workspace is read-only towards GitHub: you can open, edit and run files, but
 | 6 | DP_OPEN_PURCHASE_ORDERS_V1 rows | 35 |
 | 7 | DP_SUPPLIER_RISK_V1 rows | 50 |
 | 8 | Legacy VW_SUPPLIER_RISK rows | 50 |
+| 9 | Governance standards library objects | 8 |
 
 You don't need to read the setup scripts now. During the workshop the instructor tours what they built.
 
@@ -142,7 +143,7 @@ The readiness check in the next step confirms that the profile exists. If its ro
 | --- | --- | --- | --- | --- |
 | R00 | OVERALL | READY | READY | **PASS** |
 
-followed by 21 rows (R01 to R21), every RESULT = **PASS**. Row R12 is the number the workshop is about: **13.33%** of open purchase order value sits with high-risk suppliers.
+followed by 22 rows (R01 to R22), every RESULT = **PASS**. Row R12 is the number the workshop is about: **13.33%** of open purchase order value sits with high-risk suppliers.
 
 If OVERALL says **NOT READY**, its FIX column names the **root cause** row (for example `Root cause: R10`). Do what that row's FIX column says, then run the check again. Other FAIL rows that say `NOT TESTED ... (see Rxx)` only follow from the root cause and clear themselves once it is fixed. **You are ready when OVERALL is READY.** Take a screenshot of it; your instructor may ask for it.
 
