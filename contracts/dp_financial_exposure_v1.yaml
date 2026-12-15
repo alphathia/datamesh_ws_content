@@ -1,13 +1,14 @@
 # Data contract: DP_FINANCIAL_EXPOSURE_V1 (Finance)
 # Template: contracts/TEMPLATE.yaml. All data is synthetic.
-# Status "planned": Finance writes the contract first, then builds the product in Lab 3
-# from the three published products. Column list may be refined when it is built.
+# Finance writes this contract first, then builds the product in Lab 3 from the three
+# published products and registers the contract once the product exists.
 contract_standard: WS_DM_CONTRACT_V1
 
 product:
   name: DP_FINANCIAL_EXPOSURE_V1
+  title: Financial exposure to supplier risk (Finance)
   version: 1.0.0
-  status: planned
+  status: published
   object: WS_FINANCE_DB.GOLD.DP_FINANCIAL_EXPOSURE_V1
   object_type: DYNAMIC TABLE
 

@@ -23,6 +23,7 @@ contract_standard: WS_DM_CONTRACT_V1        # (required) version of this templat
 
 product:
   name: DP_<NAME>_V<MAJOR>                  # (required) product name; the major version is part of the name
+  title: <Short readable title (Domain)>    # listing title shown in Internal Marketplace (max 110 characters)
   version: 1.0.0                            # (required) semantic version: MAJOR.MINOR.PATCH
   status: draft                             # (required) draft | published | deprecated | planned
   object: <DATABASE>.<SCHEMA>.<OBJECT>      # (required) the Snowflake object that serves the product

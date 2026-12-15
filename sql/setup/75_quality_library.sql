@@ -355,6 +355,88 @@ def run(session, product_name):
     return done()
 $$;
 
+-- LISTING_MANIFEST('<product name>', ['ROLE', ...], <request approval?>)
+-- The enterprise listing standard: builds the organisational listing manifest (YAML) for a
+-- product from its registered contract, so listing text is never retyped.
+--   ACCESS_ROLES      roles in this account that get access without asking (may be empty)
+--   REQUEST_APPROVAL  TRUE: everyone can discover the product and request access, and the
+--                     owner approves requests in Snowsight
+CREATE OR REPLACE PROCEDURE LISTING_MANIFEST(PRODUCT_NAME VARCHAR, ACCESS_ROLES ARRAY, REQUEST_APPROVAL BOOLEAN)
+    RETURNS VARCHAR
+    LANGUAGE PYTHON
+    RUNTIME_VERSION = '3.11'
+    PACKAGES = ('snowflake-snowpark-python', 'pyyaml')
+    HANDLER = 'run'
+    COMMENT = 'Governance: build an organisational listing manifest from a registered contract'
+    EXECUTE AS OWNER
+AS
+$$
+import json, re, yaml
+
+REPO = 'https://github.com/alphathia/datamesh_ws_content/blob/main/'
+
+def run(session, product_name, access_roles, request_approval):
+    rows = session.sql("SELECT CONTRACT, CONTRACT_FILE FROM WS_GOVERNANCE_DB.STANDARDS.DATA_CONTRACTS WHERE PRODUCT_NAME = ?",
+                       params=[product_name]).collect()
+    if not rows:
+        raise ValueError('Contract for %s is not registered. Run REGISTER_CONTRACT first.' % product_name)
+    c = json.loads(rows[0][0]); contract_file = rows[0][1]
+    p = c['product']; db, sch, obj = p['object'].split('.')
+    account = session.sql("SELECT CURRENT_ACCOUNT_NAME()").collect()[0][0]
+    address = '"ORGDATACLOUD$INTERNAL$%s"' % p['name']
+
+    def email(text):
+        m = re.search(r'[\w.+-]+@[\w-]+\.[\w.]+', str(text or ''))
+        return m.group(0) if m else 'data-team@example.com'
+
+    checks = '\n'.join('- %s (%s): %s %s' % (q['name'], q['severity'], q['metric'].split('.')[-1], q['expectation'])
+                       for q in c['quality']['checks'])
+    terms = '\n'.join('- **%s**: %s' % (t['term'], t['definition']) for t in (c['semantics'].get('business_terms') or []))
+    description = '\n'.join([
+        ' '.join(str(c['business_purpose']).split()),
+        '',
+        '**Owner:** %s (%s, role `%s`)' % (c['ownership']['product_owner'], c['ownership']['domain'], c['ownership']['owner_role']),
+        '**Grain:** %s Key: %s.' % (c['granularity']['grain'], ', '.join(c['granularity']['primary_key'])),
+        '**Freshness:** within %s. %s' % (c['freshness']['target_lag'], c['freshness'].get('source_refresh', '')),
+        '**Version:** %s' % p['version'],
+        '',
+        '**Business terms**', terms,
+        '',
+        '**Quality checks** (measured by the owner)', checks,
+        '',
+        '**How to query:** `SELECT * FROM %s.%s.%s`' % (address, sch, obj),
+        '',
+        '**Usage rights:** %s' % c['governance'].get('usage_rights', ''),
+        '',
+        'Full data contract: %s%s' % (REPO, contract_file),
+    ])
+    example = c['consumption'].get('example_query') or 'SELECT * FROM %s.%s.%s LIMIT 10;' % (db, sch, obj)
+    example = example.replace('%s.%s.' % (db, sch), '%s.%s.' % (address, sch)).strip()
+
+    targets = {'discovery': [{'all_internal_accounts': True}]}
+    roles = [str(r) for r in (access_roles or [])]
+    if roles:
+        targets['access'] = [{'account': account, 'roles': roles}]
+    m = {
+        'title': p.get('title') or p['name'],
+        'description': description,
+        'resources': {'documentation': REPO + contract_file},
+        'usage_examples': [{'title': 'Example query',
+                            'description': 'Query the product through its listing address.',
+                            'query': example}],
+        'data_dictionary': {'featured': {'database': db,
+                            'objects': [{'name': obj, 'schema': sch, 'domain': 'TABLE'}]}},
+        'organization_profile': 'INTERNAL',
+        'organization_targets': targets,
+        'support_contact': email(c['consumption'].get('support')),
+        'approver_contact': email(c['consumption'].get('support')),
+        'locations': {'access_regions': [{'name': 'ALL'}]},
+    }
+    if request_approval:
+        m['request_approval_type'] = 'REQUEST_AND_APPROVE_IN_SNOWFLAKE'
+    return yaml.safe_dump(m, sort_keys=False, allow_unicode=True, width=1000)
+$$;
+
 -- Every domain may use the standards and read the contract registry.
 GRANT USAGE ON DATABASE WS_GOVERNANCE_DB TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT USAGE ON DATABASE WS_GOVERNANCE_DB TO ROLE WS_RISK_PROVIDER;
@@ -371,6 +453,9 @@ GRANT USAGE ON PROCEDURE REGISTER_CONTRACT(VARCHAR, BOOLEAN) TO ROLE WS_FINANCE_
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_RISK_PROVIDER;
 GRANT USAGE ON PROCEDURE CHECK_PRODUCT(VARCHAR) TO ROLE WS_FINANCE_CONSUMER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_PROCUREMENT_PROVIDER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_RISK_PROVIDER;
+GRANT USAGE ON PROCEDURE LISTING_MANIFEST(VARCHAR, ARRAY, BOOLEAN) TO ROLE WS_FINANCE_CONSUMER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_PROCUREMENT_PROVIDER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_RISK_PROVIDER;
 GRANT SELECT ON TABLE DATA_CONTRACTS TO ROLE WS_FINANCE_CONSUMER;

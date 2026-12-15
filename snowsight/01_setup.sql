@@ -16,9 +16,10 @@
 --   60  GOLD: dynamic tables, the candidate data products
 --   70  Governance tags on every domain database
 --   75  Governance standards library: quality check, contacts, contract registry
+--   78  Sharing privileges: each domain may publish its own products (Labs 2 and 3)
 --   80  Legacy central BI report VW_SUPPLIER_RISK
 --   90  Summary (the checkpoint below)
--- It creates no listings and no shares; you publish data products yourself in Lab 2.
+-- It creates no listings and no shares; you publish data products yourself in Labs 2 and 3.
 --
 -- CHECKPOINT (expected result of the LAST statement): 9 rows, every RESULT = PASS
 --   1 Domain roles                         4
@@ -54,6 +55,7 @@ EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/50_
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/60_gold_dynamic_tables.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/70_governance_tags.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/75_quality_library.sql;
+EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/78_sharing_privileges.sql;
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/setup/80_legacy_report_view.sql;
 
 -- CHECKPOINT

@@ -4,6 +4,7 @@ contract_standard: WS_DM_CONTRACT_V1
 
 product:
   name: DP_OPEN_PURCHASE_ORDERS_V1
+  title: Open purchase orders (Procurement)
   version: 1.0.0
   status: published
   object: WS_PROCUREMENT_DB.GOLD.DP_OPEN_PURCHASE_ORDERS_V1

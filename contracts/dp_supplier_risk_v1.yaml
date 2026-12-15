@@ -4,6 +4,7 @@ contract_standard: WS_DM_CONTRACT_V1
 
 product:
   name: DP_SUPPLIER_RISK_V1
+  title: Supplier risk (Supply Chain Risk)
   version: 1.0.0
   status: published
   object: WS_RISK_DB.GOLD.DP_SUPPLIER_RISK_V1
