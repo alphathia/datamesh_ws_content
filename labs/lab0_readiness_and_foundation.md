@@ -118,7 +118,7 @@ USE SECONDARY ROLES ALL;
 SELECT COUNT(*) FROM WS_PROCUREMENT_DB.GOLD.DP_OPEN_PURCHASE_ORDERS_V1;
 ```
 
-It returns **35**. Finance has no grant on this table; the query only works because your `ACCOUNTADMIN` role is active in the background. Now switch secondary roles **off**:
+It returns **35**. Finance has no grant on this table; the query only works because your other roles, including `ACCOUNTADMIN` and the table's owner `WS_PROCUREMENT_PROVIDER`, are active in the background as secondary roles. Now switch secondary roles **off**:
 
 ```sql
 USE SECONDARY ROLES NONE;
@@ -128,10 +128,16 @@ SELECT COUNT(*) FROM WS_PROCUREMENT_DB.GOLD.DP_OPEN_PURCHASE_ORDERS_V1;
 Expected error:
 
 ```
-SQL compilation error: Database 'WS_PROCUREMENT_DB' does not exist or not authorized.
+SQL compilation error:
+Database 'WS_PROCUREMENT_DB' does not exist or not authorized. Your primary role
+WS_FINANCE_CONSUMER must have USAGE or any other privilege granted on DATABASE WS_PROCUREMENT_DB.
 ```
 
-That is the real Finance view. Snowflake answers "does not exist **or** not authorized" on purpose: an unauthorised user cannot even learn that the object exists. **Every access test in this workshop starts with `USE SECONDARY ROLES NONE`.**
+That is the real Finance view, and the error is the result we want: the access boundary works. Read the message closely:
+- "does not exist **or** not authorized": Snowflake does not return the data, and does not say which of the two applies.
+- "Your **primary role** ... must have USAGE": only the primary role counts now. To get in, Finance needs a privilege on Procurement's database, which it will receive the governed way, through a listing, in Lab 3.
+
+**Every access test in this workshop starts with `USE SECONDARY ROLES NONE`.**
 
 Return to normal:
 
