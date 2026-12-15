@@ -144,7 +144,7 @@ The readiness check in the next step confirms that the profile exists. If its ro
 
 followed by 21 rows (R01 to R21), every RESULT = **PASS**. Row R12 is the number the workshop is about: **13.33%** of open purchase order value sits with high-risk suppliers.
 
-If OVERALL says **NOT READY**, do what the FIX column says in the first FAIL row, then run the check again. **You are ready when OVERALL is READY.** Take a screenshot of it; your instructor may ask for it.
+If OVERALL says **NOT READY**, its FIX column names the **root cause** row (for example `Root cause: R10`). Do what that row's FIX column says, then run the check again. Other FAIL rows that say `NOT TESTED ... (see Rxx)` only follow from the root cause and clear themselves once it is fixed. **You are ready when OVERALL is READY.** Take a screenshot of it; your instructor may ask for it.
 
 ## Step 8: What you just built (10 minutes reading)
 
@@ -193,7 +193,7 @@ The workshop simulates one company with three business domains and one governanc
 | Step 5: `Git repository ... does not exist` | Run Step 3 first |
 | Step 5: a row says FAIL | Run `snowsight/01_setup.sql` again. It is safe to run as often as you like |
 | Step 7: row R15 (`INTERNAL`) fails | Repeat Step 6, wait one minute, then run the check again |
-| Step 7: any other FAIL | Do what its FIX column says. If it still fails, bring a screenshot of the result to the workshop |
+| Step 7: any other FAIL | Find the root cause named in row R00 and do what that row's FIX column says. If it still fails, bring a screenshot of the result to the workshop |
 
 ## After the workshop: remove everything
 

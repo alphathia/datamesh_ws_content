@@ -22,7 +22,7 @@ In your Git workspace **datamesh_ws**, click **+ Add new** > **SQL File** and na
 ## Part A: Am I ready? (5 minutes)
 
 1. Open `sql/validation/readiness_check.sql`, role **ACCOUNTADMIN**, **Run All**.
-2. Confirm row **R00 OVERALL = READY**. If not, follow the FIX column of the first FAIL row and tell the instructor.
+2. Confirm row **R00 OVERALL = READY**. If not, R00's FIX column names the root-cause row: follow that row's FIX column and tell the instructor.
 3. Read three rows closely:
 
 | Row | What it says | Why it matters |
