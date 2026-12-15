@@ -382,7 +382,8 @@ def run(session, product_name, access_roles, request_approval):
         raise ValueError('Contract for %s is not registered. Run REGISTER_CONTRACT first.' % product_name)
     c = json.loads(rows[0][0]); contract_file = rows[0][1]
     p = c['product']; db, sch, obj = p['object'].split('.')
-    account = session.sql("SELECT CURRENT_ACCOUNT_NAME()").collect()[0][0]
+    account, region = session.sql("SELECT CURRENT_ACCOUNT_NAME(), CURRENT_REGION()").collect()[0]
+    region = region.split('.')[-1]
     address = '"ORGDATACLOUD$INTERNAL$%s"' % p['name']
 
     def email(text):
@@ -430,7 +431,9 @@ def run(session, product_name, access_roles, request_approval):
         'organization_targets': targets,
         'support_contact': email(c['consumption'].get('support')),
         'approver_contact': email(c['consumption'].get('support')),
-        'locations': {'access_regions': [{'name': 'ALL'}]},
+        # Only the provider's own region: other regions would need auto-fulfillment,
+        # which a one-region workshop does not need.
+        'locations': {'access_regions': [{'name': 'PUBLIC.' + region}]},
     }
     if request_approval:
         m['request_approval_type'] = 'REQUEST_AND_APPROVE_IN_SNOWFLAKE'
