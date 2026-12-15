@@ -1,0 +1,122 @@
+# Data contract: DP_SUPPLIER_RISK_V1 (Supplier Risk)
+# Template: contracts/TEMPLATE.yaml. All data is synthetic.
+contract_standard: WS_DM_CONTRACT_V1
+
+product:
+  name: DP_SUPPLIER_RISK_V1
+  version: 1.0.0
+  status: published
+  object: WS_RISK_DB.GOLD.DP_SUPPLIER_RISK_V1
+  object_type: DYNAMIC TABLE
+
+# 1. BUSINESS PURPOSE
+business_purpose: >-
+  A risk rating for every SAP supplier, combining a supply network risk model with regional
+  risk, so that buyers and Finance can see which suppliers need attention.
+
+# 2. OWNERSHIP
+ownership:
+  domain: RISK
+  owner_role: WS_RISK_PROVIDER
+  product_owner: Head of Supply Chain Risk
+  steward_contact: WS_GOVERNANCE_DB.STANDARDS.RISK_DATA_TEAM
+
+# 3. SEMANTICS (plain text in Part 1; formalised as a semantic view in Part 2)
+semantics:
+  business_terms:
+    - term: Risk category
+      definition: LOW, MEDIUM, HIGH or CRITICAL, assigned by the supply network risk model from the risk score.
+    - term: High-risk supplier
+      definition: A supplier whose risk category is HIGH or CRITICAL (IS_HIGH_RISK = TRUE).
+  measures:
+    - name: RISK_SCORE
+      definition: Supplier risk from a graph neural network model over suppliers, materials and trade links; 0 (low) to 1 (high).
+      unit: Score 0 to 1
+    - name: REGION_RISK_SCORE
+      definition: Base risk of the supplier's country from external regional risk data.
+      unit: Score 0 to 1
+  note: Scores are precomputed by the Risk team's model and refreshed when the model is re-run.
+
+# 4. GRANULARITY
+granularity:
+  grain: One row per SAP supplier.
+  primary_key: [VENDOR_ID]
+  foreign_keys:
+    - column: VENDOR_ID
+      references: DP_SUPPLIER_MASTER_V1.VENDOR_ID
+
+# 5. QUALITY
+quality:
+  schedule: TRIGGER_ON_CHANGES
+  checks:
+    - name: VENDOR_ID_UNIQUE
+      metric: SNOWFLAKE.CORE.DUPLICATE_COUNT
+      column: VENDOR_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: RISK_CATEGORY_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: RISK_CATEGORY
+      expectation: VALUE = 0
+      severity: blocking
+    - name: RISK_SCORE_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: RISK_SCORE
+      expectation: VALUE = 0
+      severity: blocking
+
+# 6. FRESHNESS
+freshness:
+  target_lag: 1 day
+  source_refresh: Risk scores change when the model is re-run; regional risk data is updated monthly.
+
+# 7. GOVERNANCE
+governance:
+  classification: INTERNAL
+  discoverable_by: Everyone in the organisation, through Internal Marketplace (Lab 2).
+  access: Roles approved by the owner, through an organisational listing. No access to the raw external data or the model inputs.
+  approval: WS_RISK_PROVIDER approves each access request.
+  usage_rights: Includes licensed external risk data; internal use only.
+
+# 8. CONSUMPTION
+consumption:
+  interface: Organisational listing in Internal Marketplace (Lab 2); dynamic table in WS_RISK_DB.GOLD.
+  columns:
+    - name: VENDOR_ID
+      type: TEXT
+      description: SAP vendor number. Primary key.
+    - name: COUNTRY_CODE
+      type: TEXT
+      description: Three-letter country code of the supplier.
+    - name: RISK_SCORE
+      type: NUMBER(6,4)
+      description: Model risk score from 0 (low) to 1 (high).
+    - name: RISK_CATEGORY
+      type: TEXT
+      description: LOW, MEDIUM, HIGH or CRITICAL.
+    - name: IS_HIGH_RISK
+      type: BOOLEAN
+      description: TRUE when the risk category is HIGH or CRITICAL.
+    - name: REGION_RISK_SCORE
+      type: NUMBER(4,2)
+      description: Base risk of the supplier's country, 0 to 1.
+    - name: MODEL_CONFIDENCE
+      type: NUMBER(4,2)
+      description: Confidence of the model in the risk score, 0 to 1.
+    - name: MODEL_VERSION
+      type: TEXT
+      description: Version of the risk model that produced the score.
+    - name: SCORED_AT
+      type: TIMESTAMP_NTZ
+      description: When the model calculated the score.
+  example_query: |
+    SELECT RISK_CATEGORY, COUNT(*) AS SUPPLIERS
+    FROM WS_RISK_DB.GOLD.DP_SUPPLIER_RISK_V1
+    GROUP BY RISK_CATEGORY ORDER BY SUPPLIERS DESC;
+  support: risk-data@example.com (Supply Chain Risk data team)
+
+lineage:
+  sources:
+    - WS_RISK_DB.BRONZE.RISK_SCORES_PREDICTIONS (model output)
+    - WS_RISK_DB.BRONZE.REGIONS_EXTERNAL (external regional risk)
+    - S4_ZVENDORINFO_DP_DELTA_SHARING_V1 (SAP BDC data product, vendor master)

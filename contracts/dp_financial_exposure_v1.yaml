@@ -1,0 +1,118 @@
+# Data contract: DP_FINANCIAL_EXPOSURE_V1 (Finance)
+# Template: contracts/TEMPLATE.yaml. All data is synthetic.
+# Status "planned": Finance writes the contract first, then builds the product in Lab 3
+# from the three published products. Column list may be refined when it is built.
+contract_standard: WS_DM_CONTRACT_V1
+
+product:
+  name: DP_FINANCIAL_EXPOSURE_V1
+  version: 1.0.0
+  status: planned
+  object: WS_FINANCE_DB.GOLD.DP_FINANCIAL_EXPOSURE_V1
+  object_type: DYNAMIC TABLE
+
+# 1. BUSINESS PURPOSE
+business_purpose: >-
+  Open purchase order value per supplier together with the supplier's risk rating, so that the
+  CFO can see how much of the company's open commitments sits with high-risk suppliers.
+
+# 2. OWNERSHIP
+ownership:
+  domain: FINANCE
+  owner_role: WS_FINANCE_CONSUMER
+  product_owner: Group Financial Controller
+  steward_contact: WS_GOVERNANCE_DB.STANDARDS.FINANCE_DATA_TEAM
+
+# 3. SEMANTICS (plain text in Part 1; formalised as a semantic view in Part 2)
+semantics:
+  business_terms:
+    - term: Exposure
+      definition: Open purchase order value committed to a supplier, as published in DP_OPEN_PURCHASE_ORDERS_V1.
+    - term: High-risk supplier
+      definition: As defined by the Risk domain in DP_SUPPLIER_RISK_V1 (category HIGH or CRITICAL). Finance does not redefine it.
+  measures:
+    - name: OPEN_ORDER_VALUE
+      definition: Sum of OPEN_ORDER_VALUE of the supplier's open purchase orders.
+      unit: Order currency
+    - name: SHARE_OF_OPEN_VALUE_PCT
+      definition: The supplier's OPEN_ORDER_VALUE as a percentage of the total open order value of all suppliers.
+      unit: Percent
+  note: >-
+    Built on OPEN orders only. The legacy report WS_LEGACY_BI_DB.REPORTING.VW_SUPPLIER_RISK counts all
+    orders and therefore shows a different share. Part 2 of the workshop resolves this.
+
+# 4. GRANULARITY
+granularity:
+  grain: One row per supplier with at least one open purchase order.
+  primary_key: [VENDOR_ID]
+  foreign_keys:
+    - column: VENDOR_ID
+      references: DP_SUPPLIER_MASTER_V1.VENDOR_ID
+
+# 5. QUALITY
+quality:
+  schedule: TRIGGER_ON_CHANGES
+  checks:
+    - name: VENDOR_ID_UNIQUE
+      metric: SNOWFLAKE.CORE.DUPLICATE_COUNT
+      column: VENDOR_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: EVERY_SUPPLIER_RATED
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: RISK_CATEGORY
+      expectation: VALUE = 0
+      severity: blocking
+
+# 6. FRESHNESS
+freshness:
+  target_lag: 1 day
+  source_refresh: Follows its three input products, each refreshed within one day.
+
+# 7. GOVERNANCE
+governance:
+  classification: INTERNAL
+  discoverable_by: Everyone in the organisation, through Internal Marketplace (Lab 3).
+  access: Roles approved by the owner, through an organisational listing.
+  approval: WS_FINANCE_CONSUMER approves each access request.
+  usage_rights: Built from SAP-derived products; the same SAP usage rights apply.
+
+# 8. CONSUMPTION
+consumption:
+  interface: Organisational listing in Internal Marketplace (Lab 3); dynamic table in WS_FINANCE_DB.GOLD.
+  columns:
+    - name: VENDOR_ID
+      type: TEXT
+      description: SAP vendor number. Primary key.
+    - name: SUPPLIER_NAME
+      type: TEXT
+      description: Supplier name, from DP_SUPPLIER_MASTER_V1.
+    - name: COUNTRY_CODE
+      type: TEXT
+      description: Three-letter country code of the supplier.
+    - name: RISK_CATEGORY
+      type: TEXT
+      description: Risk category from DP_SUPPLIER_RISK_V1.
+    - name: IS_HIGH_RISK
+      type: BOOLEAN
+      description: TRUE when the risk category is HIGH or CRITICAL.
+    - name: OPEN_ORDER_COUNT
+      type: NUMBER(18,0)
+      description: Number of open purchase orders with the supplier.
+    - name: OPEN_ORDER_VALUE
+      type: NUMBER(18,2)
+      description: Total open purchase order value with the supplier.
+    - name: SHARE_OF_OPEN_VALUE_PCT
+      type: NUMBER(5,2)
+      description: Supplier's share of total open order value, in percent.
+  example_query: |
+    SELECT IS_HIGH_RISK, SUM(OPEN_ORDER_VALUE) AS OPEN_VALUE, SUM(SHARE_OF_OPEN_VALUE_PCT) AS SHARE_PCT
+    FROM WS_FINANCE_DB.GOLD.DP_FINANCIAL_EXPOSURE_V1
+    GROUP BY IS_HIGH_RISK;
+  support: finance-data@example.com (Finance data team)
+
+lineage:
+  sources:
+    - DP_OPEN_PURCHASE_ORDERS_V1 (Procurement)
+    - DP_SUPPLIER_MASTER_V1 (Procurement)
+    - DP_SUPPLIER_RISK_V1 (Risk)

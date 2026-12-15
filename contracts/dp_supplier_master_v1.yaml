@@ -1,0 +1,106 @@
+# Data contract: DP_SUPPLIER_MASTER_V1 (Procurement)
+# Template: contracts/TEMPLATE.yaml. All data is synthetic.
+contract_standard: WS_DM_CONTRACT_V1
+
+product:
+  name: DP_SUPPLIER_MASTER_V1
+  version: 1.0.0
+  status: published
+  object: WS_PROCUREMENT_DB.GOLD.DP_SUPPLIER_MASTER_V1
+  object_type: DYNAMIC TABLE
+
+# 1. BUSINESS PURPOSE
+business_purpose: >-
+  The trusted list of SAP suppliers with location, tier and financial health, so that every
+  domain identifies and describes suppliers the same way.
+
+# 2. OWNERSHIP
+ownership:
+  domain: PROCUREMENT
+  owner_role: WS_PROCUREMENT_PROVIDER
+  product_owner: Head of Procurement Operations
+  steward_contact: WS_GOVERNANCE_DB.STANDARDS.PROCUREMENT_DATA_TEAM
+
+# 3. SEMANTICS (plain text in Part 1; formalised as a semantic view in Part 2)
+semantics:
+  business_terms:
+    - term: Supplier
+      definition: A vendor in the SAP vendor master that the company can buy from, identified by VENDOR_ID.
+    - term: Supplier tier
+      definition: 1 = direct supplier of finished components; 2 and higher = suppliers further up the chain.
+  measures:
+    - name: FINANCIAL_HEALTH_SCORE
+      definition: Supplier financial health from the SAP vendor master, from 0 (weak) to 1 (strong).
+      unit: Score 0 to 1
+  note: Contact details such as phone numbers are deliberately not part of this product.
+
+# 4. GRANULARITY
+granularity:
+  grain: One row per SAP supplier.
+  primary_key: [VENDOR_ID]
+  foreign_keys: []
+
+# 5. QUALITY
+quality:
+  schedule: TRIGGER_ON_CHANGES
+  checks:
+    - name: VENDOR_ID_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: VENDOR_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: VENDOR_ID_UNIQUE
+      metric: SNOWFLAKE.CORE.DUPLICATE_COUNT
+      column: VENDOR_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: COUNTRY_CODE_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: COUNTRY_CODE
+      expectation: VALUE = 0
+      severity: warning
+
+# 6. FRESHNESS
+freshness:
+  target_lag: 1 day
+  source_refresh: The SAP BDC vendor master data product is refreshed by SAP; this product follows within one day.
+
+# 7. GOVERNANCE
+governance:
+  classification: INTERNAL
+  discoverable_by: Everyone in the organisation, through Internal Marketplace (Lab 2).
+  access: Roles approved by the owner, through an organisational listing.
+  approval: WS_PROCUREMENT_PROVIDER approves each access request.
+  usage_rights: Derived from SAP data. Check the SAP agreement and BDC Connect usage rights before any use outside the organisation.
+
+# 8. CONSUMPTION
+consumption:
+  interface: Organisational listing in Internal Marketplace (Lab 2); dynamic table in WS_PROCUREMENT_DB.GOLD.
+  columns:
+    - name: VENDOR_ID
+      type: TEXT
+      description: SAP vendor number. Primary key.
+    - name: SUPPLIER_NAME
+      type: TEXT
+      description: Supplier name from the SAP vendor master.
+    - name: COUNTRY_CODE
+      type: TEXT
+      description: Three-letter country code of the supplier.
+    - name: CITY
+      type: TEXT
+      description: City of the supplier.
+    - name: SUPPLIER_TIER
+      type: NUMBER(2,0)
+      description: Supply chain tier, 1 = direct supplier.
+    - name: FINANCIAL_HEALTH_SCORE
+      type: NUMBER(5,2)
+      description: Financial health from 0 (weak) to 1 (strong).
+  example_query: |
+    SELECT COUNTRY_CODE, COUNT(*) AS SUPPLIERS
+    FROM WS_PROCUREMENT_DB.GOLD.DP_SUPPLIER_MASTER_V1
+    GROUP BY COUNTRY_CODE ORDER BY SUPPLIERS DESC;
+  support: procurement-data@example.com (Procurement data team)
+
+lineage:
+  sources:
+    - S4_ZVENDORINFO_DP_DELTA_SHARING_V1 (SAP BDC data product, vendor master)

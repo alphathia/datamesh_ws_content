@@ -1,0 +1,100 @@
+# =============================================================================
+# DATA CONTRACT TEMPLATE - Data Mesh workshop, Part 1
+# =============================================================================
+# A data contract is the promise a data product owner makes to every consumer.
+# It answers the eight questions an owner must answer before publishing a product
+# (sections 1 to 8 below). Consumers use the same questions to decide whether the
+# product fits their need.
+#
+# How the contract is used in Snowflake (Lab 1):
+#   - REGISTER: CALL WS_GOVERNANCE_DB.STANDARDS.REGISTER_CONTRACT('contracts/<file>.yaml')
+#     checks this file against the template and stores it in the contract registry
+#     WS_GOVERNANCE_DB.STANDARDS.DATA_CONTRACTS.
+#   - DESCRIBE: business_purpose becomes the table comment; consumption.columns[].description
+#     become the column comments (visible in Horizon Catalog).
+#   - MEASURE: every quality.checks[] entry becomes a data metric function with an expectation.
+#   - CHECK: CALL WS_GOVERNANCE_DB.STANDARDS.CHECK_PRODUCT('<product name>') compares the
+#     live object with this contract.
+#
+# Fields marked (required) are checked by REGISTER_CONTRACT. Keep the YAML indentation:
+# two spaces per level, no tabs.
+# =============================================================================
+contract_standard: WS_DM_CONTRACT_V1        # (required) version of this template
+
+product:
+  name: DP_<NAME>_V<MAJOR>                  # (required) product name; the major version is part of the name
+  version: 1.0.0                            # (required) semantic version: MAJOR.MINOR.PATCH
+  status: draft                             # (required) draft | published | deprecated | planned
+  object: <DATABASE>.<SCHEMA>.<OBJECT>      # (required) the Snowflake object that serves the product
+  object_type: DYNAMIC TABLE                # (required)
+
+# 1. BUSINESS PURPOSE - What business problem does it address?
+business_purpose: >-                        # (required) one or two sentences; becomes the table comment
+  <What decision or process this product supports, and for whom.>
+
+# 2. OWNERSHIP - Who is accountable for it?
+ownership:
+  domain: <PROCUREMENT | RISK | FINANCE>    # (required) must match the DOMAIN tag
+  owner_role: <WS_..._PROVIDER>             # (required) the role that owns the object
+  product_owner: <Name or job title>        # (required) the accountable person or team
+  steward_contact: <contact object name>    # contact shown in Horizon Catalog
+
+# 3. SEMANTICS - What do its business terms and measures mean?
+#    Part 1 records meaning as plain text. Part 2 of the workshop (Semantic Views)
+#    turns these definitions into a machine-readable semantic model.
+semantics:                                  # (required)
+  business_terms:
+    - term: <Business term>
+      definition: <Plain-language definition>
+  measures:
+    - name: <COLUMN_NAME>
+      definition: <How it is calculated and what it means>
+      unit: <Unit or currency>
+  note: <Known ambiguities a consumer must be aware of>
+
+# 4. GRANULARITY - What does each record represent?
+granularity:
+  grain: <One row per ...>                  # (required)
+  primary_key: [<COLUMN>]                   # (required)
+  foreign_keys:
+    - column: <COLUMN>
+      references: <PRODUCT>.<COLUMN>
+
+# 5. QUALITY - How does the owner validate correctness and completeness?
+#    Each check is a data metric function (DMF) plus an expectation that must hold.
+quality:
+  schedule: TRIGGER_ON_CHANGES              # (required) when Snowflake runs the checks
+  checks:                                   # (required) at least one check
+    - name: <CHECK_NAME>                    # becomes the expectation name
+      metric: <SNOWFLAKE.CORE.NULL_COUNT | ... | WS_GOVERNANCE_DB.STANDARDS.PAST_DUE_COUNT>
+      column: <COLUMN or empty for table-level metrics>
+      expectation: VALUE = 0                # condition that must be TRUE
+      severity: <blocking | warning>        # blocking: consumers must not use the data; warning: known issue
+
+# 6. FRESHNESS - How frequently is it updated?
+freshness:
+  target_lag: <1 day>                       # (required) the dynamic table TARGET_LAG
+  source_refresh: <How often the source changes>
+
+# 7. GOVERNANCE - Who can discover it and who can access it?
+governance:                                 # (required)
+  classification: INTERNAL
+  discoverable_by: <Who can see that the product exists>
+  access: <Who can query it, and how access is granted>
+  approval: <Who approves access requests>
+  usage_rights: <Licence or source-system restrictions, e.g. SAP usage rights>
+
+# 8. CONSUMPTION - How can another team use it?
+consumption:
+  interface: <How consumers reach it, e.g. organisational listing>
+  columns:                                  # (required) one entry per column; descriptions become column comments
+    - name: <COLUMN>
+      type: <Snowflake type>
+      description: <Plain-language description>
+  example_query: |
+    SELECT ... ;
+  support: <Where to ask questions>
+
+lineage:
+  sources:
+    - <Upstream object or data product>

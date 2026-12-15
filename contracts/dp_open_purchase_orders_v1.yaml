@@ -1,0 +1,125 @@
+# Data contract: DP_OPEN_PURCHASE_ORDERS_V1 (Procurement)
+# Template: contracts/TEMPLATE.yaml. All data is synthetic.
+contract_standard: WS_DM_CONTRACT_V1
+
+product:
+  name: DP_OPEN_PURCHASE_ORDERS_V1
+  version: 1.0.0
+  status: published
+  object: WS_PROCUREMENT_DB.GOLD.DP_OPEN_PURCHASE_ORDERS_V1
+  object_type: DYNAMIC TABLE
+
+# 1. BUSINESS PURPOSE
+business_purpose: >-
+  Open purchase order commitments from SAP S/4HANA, one row per open order, so that Finance
+  and Supply Chain can measure what the company is still committed to buy and from whom.
+
+# 2. OWNERSHIP
+ownership:
+  domain: PROCUREMENT
+  owner_role: WS_PROCUREMENT_PROVIDER
+  product_owner: Head of Procurement Operations
+  steward_contact: WS_GOVERNANCE_DB.STANDARDS.PROCUREMENT_DATA_TEAM
+
+# 3. SEMANTICS (plain text in Part 1; formalised as a semantic view in Part 2)
+semantics:
+  business_terms:
+    - term: Open purchase order
+      definition: A purchase order whose SAP status is OPEN, meaning goods are still to be delivered and invoiced. Orders with status CLOSED are excluded.
+    - term: Supplier
+      definition: The SAP vendor the order is placed with (VENDOR_ID), described in DP_SUPPLIER_MASTER_V1.
+  measures:
+    - name: OPEN_ORDER_VALUE
+      definition: ORDER_QUANTITY multiplied by UNIT_PRICE for the open order, rounded to two decimals.
+      unit: Order currency (the source snapshot carries no currency field; treat all values as one currency)
+  note: >-
+    This product counts OPEN orders only. Reports that count all orders, open and closed, will
+    show different totals. Part 2 of the workshop resolves such differences with a shared semantic model.
+
+# 4. GRANULARITY
+granularity:
+  grain: One row per open SAP purchase order.
+  primary_key: [PO_ID]
+  foreign_keys:
+    - column: VENDOR_ID
+      references: DP_SUPPLIER_MASTER_V1.VENDOR_ID
+
+# 5. QUALITY
+quality:
+  schedule: TRIGGER_ON_CHANGES
+  checks:
+    - name: PO_ID_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: PO_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: PO_ID_UNIQUE
+      metric: SNOWFLAKE.CORE.DUPLICATE_COUNT
+      column: PO_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: VENDOR_ID_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: VENDOR_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: NO_OVERDUE_OPEN_ORDERS
+      metric: WS_GOVERNANCE_DB.STANDARDS.PAST_DUE_COUNT
+      column: DELIVERY_DATE
+      expectation: VALUE = 0
+      severity: warning
+
+# 6. FRESHNESS
+freshness:
+  target_lag: 1 day
+  source_refresh: The SAP BDC data product is refreshed by SAP; this product follows within one day.
+
+# 7. GOVERNANCE
+governance:
+  classification: INTERNAL
+  discoverable_by: Everyone in the organisation, through Internal Marketplace (Lab 2).
+  access: Roles approved by the owner, through an organisational listing. No access to SAP bronze or Procurement silver.
+  approval: WS_PROCUREMENT_PROVIDER approves each access request.
+  usage_rights: Derived from SAP data. Check the SAP agreement and BDC Connect usage rights before any use outside the organisation.
+
+# 8. CONSUMPTION
+consumption:
+  interface: Organisational listing in Internal Marketplace (Lab 2); dynamic table in WS_PROCUREMENT_DB.GOLD.
+  columns:
+    - name: PO_ID
+      type: TEXT
+      description: SAP purchase order number. Primary key.
+    - name: VENDOR_ID
+      type: TEXT
+      description: SAP vendor number of the supplier. Joins to DP_SUPPLIER_MASTER_V1 and DP_SUPPLIER_RISK_V1.
+    - name: MATERIAL_ID
+      type: TEXT
+      description: SAP material number ordered.
+    - name: MATERIAL_DESCRIPTION
+      type: TEXT
+      description: Material description from the SAP material master.
+    - name: ORDER_QUANTITY
+      type: NUMBER(18,0)
+      description: Ordered quantity, in the material's unit of measure.
+    - name: UNIT_PRICE
+      type: NUMBER(18,2)
+      description: Net price per unit of measure.
+    - name: OPEN_ORDER_VALUE
+      type: NUMBER(18,2)
+      description: Value still committed on the order, ORDER_QUANTITY x UNIT_PRICE.
+    - name: ORDER_DATE
+      type: DATE
+      description: Date the purchase order was created.
+    - name: DELIVERY_DATE
+      type: DATE
+      description: Delivery date agreed with the supplier.
+  example_query: |
+    SELECT VENDOR_ID, COUNT(*) AS OPEN_ORDERS, SUM(OPEN_ORDER_VALUE) AS OPEN_VALUE
+    FROM WS_PROCUREMENT_DB.GOLD.DP_OPEN_PURCHASE_ORDERS_V1
+    GROUP BY VENDOR_ID ORDER BY OPEN_VALUE DESC;
+  support: procurement-data@example.com (Procurement data team)
+
+lineage:
+  sources:
+    - S4_ZPURCHASEORDERS_DP_DELTA_SHARING_V1 (SAP BDC data product, purchase orders)
+    - S4_ZMATERIALS_DP_DELTA_SHARING_V1 (SAP BDC data product, materials)
