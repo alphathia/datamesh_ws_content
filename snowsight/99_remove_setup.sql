@@ -8,7 +8,7 @@
 --
 -- Removes: the workshop listings and shares (from Lab 2 onwards); databases
 --   WS_PROCUREMENT_DB, WS_RISK_DB, WS_FINANCE_DB, WS_GOVERNANCE_DB, WS_LEGACY_BI_DB,
---   WS_DM_KIT; warehouse WS_DM_WH; the four WS_* roles; API integration WS_DM_GITHUB;
+--   WS_EXT_CURATED_DATA (the Marketplace dataset from Lab 4), WS_DM_KIT; warehouse WS_DM_WH; the four WS_* roles; API integration WS_DM_GITHUB;
 --   and the four S4_Z*_DP_DELTA_SHARING_V1 databases - UNLESS the sap_ws_202611
 --   workshop is also installed (database DEMO_19865_DB), in which case they are kept.
 -- Not touched: anything else in your account, including the INTERNAL organisation
@@ -38,7 +38,7 @@ BEGIN
   LET r1 RESULTSET := (SHOW DATABASES);
   LET c1 CURSOR FOR r1;
   FOR r IN c1 DO
-    IF (r."name" IN ('WS_PROCUREMENT_DB', 'WS_RISK_DB', 'WS_FINANCE_DB', 'WS_GOVERNANCE_DB', 'WS_LEGACY_BI_DB')) THEN n_db := n_db + 1; END IF;
+    IF (r."name" IN ('WS_PROCUREMENT_DB', 'WS_RISK_DB', 'WS_FINANCE_DB', 'WS_GOVERNANCE_DB', 'WS_LEGACY_BI_DB', 'WS_EXT_CURATED_DATA')) THEN n_db := n_db + 1; END IF;
     IF (r."name" IN ('S4_ZVENDORINFO_DP_DELTA_SHARING_V1', 'S4_ZMATERIALS_DP_DELTA_SHARING_V1',
                      'S4_ZPURCHASEORDERS_DP_DELTA_SHARING_V1', 'S4_ZBILLOFMATERIALS_DP_DELTA_SHARING_V1')) THEN n_s4 := n_s4 + 1; END IF;
     IF (r."name" = 'WS_DM_KIT') THEN n_kit := n_kit + 1; END IF;
@@ -63,7 +63,7 @@ BEGIN
   res := (
     SELECT * FROM VALUES
       (1, 'Workshop listings (DP_*, WS_*)', :n_list, IFF(:n_list = 0, 'REMOVED', 'STILL PRESENT')),
-      (2, 'Domain and legacy databases (5)', :n_db, IFF(:n_db = 0, 'REMOVED', 'STILL PRESENT')),
+      (2, 'Domain, legacy and Lab 4 databases (6)', :n_db, IFF(:n_db = 0, 'REMOVED', 'STILL PRESENT')),
       (3, 'SAP BDC snapshot databases (4)', :n_s4,
           IFF(:n_s4 = 0, 'REMOVED', IFF(:other_ws > 0, 'KEPT (used by sap_ws_202611)', 'STILL PRESENT'))),
       (4, 'Warehouse WS_DM_WH', :n_wh, IFF(:n_wh = 0, 'REMOVED', 'STILL PRESENT')),

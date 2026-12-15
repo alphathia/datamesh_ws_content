@@ -26,7 +26,8 @@ Follow **[docs/PREWORK_GUIDE.md](docs/PREWORK_GUIDE.md)**. You will:
 | 1 | [Data as a Product](labs/lab1_data_as_a_product.md) |
 | 2 | [Internal Sharing](labs/lab2_internal_sharing.md) |
 | 3 | [Internal Marketplace](labs/lab3_internal_marketplace.md) |
-| 4 to 6 | Added as the workshop is built |
+| 4 | [Snowflake Marketplace and Consumer Hub](labs/lab4_marketplace_consumer_hub.md) |
+| 5 and 6 | Added as the workshop is built |
 
 ## Clean up
 
