@@ -50,7 +50,7 @@ Session role: **WS_FINANCE_CONSUMER**.
    - **Quick start examples**: a query you can copy.
    - On the right: support contact, request approver, documentation link (the full contract in the repository).
 3. Note the button: **Request access**. Finance can find this product, but not use it yet.
-4. Go back and open **Supplier master** and **Supplier risk**. They do not ask you to request access: Finance is pre-approved.
+4. Go back and open **Supplier master** and **Supplier risk**. Instead of **Request access** they show **Query in Workspaces** and a **Ready to Query** panel: Finance is pre-approved.
 
 ## Step 2: Try before you are approved (2 minutes)
 
@@ -65,7 +65,13 @@ SELECT COUNT(*) FROM "ORGDATACLOUD$INTERNAL$DP_SUPPLIER_RISK_V1".GOLD.DP_SUPPLIE
 SELECT COUNT(*) FROM "ORGDATACLOUD$INTERNAL$DP_OPEN_PURCHASE_ORDERS_V1".GOLD.DP_OPEN_PURCHASE_ORDERS_V1; -- error
 ```
 
-**Expected:** the first query returns **50**. The second fails with *"does not exist or not authorized"*. Discovery is not access.
+**Expected:** the first query returns **50**. The second fails with:
+
+```
+Listing ORGDATACLOUD$INTERNAL$DP_OPEN_PURCHASE_ORDERS_V1 does not exist or not authorized.
+```
+
+Discovery is not access.
 
 > [!TIP]
 > Why `USE SECONDARY ROLES NONE`? Snowsight normally lets you use all your roles at once. If you still have ACCOUNTADMIN, the second query would succeed and hide the real Finance boundary.
@@ -75,13 +81,13 @@ SELECT COUNT(*) FROM "ORGDATACLOUD$INTERNAL$DP_OPEN_PURCHASE_ORDERS_V1".GOLD.DP_
 **As Finance** (session role `WS_FINANCE_CONSUMER`):
 
 1. **Catalog** > **Internal Marketplace** > **Open purchase orders (Procurement)** > **Request access**.
-2. In the dialog, give a business reason, for example *"Finance needs open purchase order value per supplier to measure exposure to high-risk suppliers."* The request is made for your current role, `WS_FINANCE_CONSUMER`. Submit.
-3. You see **Request sent**. The button now reads **Request pending**.
+2. The **Request access** dialog shows *as `WS_FINANCE_CONSUMER`*: the role that will get access (it defaults to your session role). Under **Reason for access** write, for example, *"Finance needs open purchase order value per supplier to measure exposure to high-risk suppliers."* Click **Submit request**.
+3. You see **Request sent**. Click **Done**. The button now reads **Request pending**.
 
 **As Procurement** (switch the session role to `WS_PROCUREMENT_PROVIDER`):
 
 4. **Data sharing** > **Internal sharing** > **Requests** tab > **Needs review**. One request: *Open purchase orders*, requested for `WS_FINANCE_CONSUMER`, status **Pending**.
-5. Click the request, read the reason, and grant access to `WS_FINANCE_CONSUMER`. The request moves to **Resolved** and *Needs review* shows **No pending requests**.
+5. Click the request. The **Access Request** dialog shows who asked, the **Requested role** `WS_FINANCE_CONSUMER` and the reason. Click **Grant access**. The message *Access granted. Request marked as resolved* appears and *Needs review* shows **No pending requests**.
 
 **As Finance again** (switch back to `WS_FINANCE_CONSUMER`): rerun the second query from Step 2. **Expected:** **35**.
 
