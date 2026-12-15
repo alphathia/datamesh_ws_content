@@ -17,7 +17,9 @@ USE ROLE ACCOUNTADMIN;
 ALTER GIT REPOSITORY WS_DM_KIT.PUBLIC.DATAMESH_WS FETCH;
 
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/listings/dp_open_purchase_orders_v1.sql;
+USE ROLE ACCOUNTADMIN;   -- each listing script ends in its owner's role
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/listings/dp_supplier_master_v1.sql;
+USE ROLE ACCOUNTADMIN;   -- each listing script ends in its owner's role
 EXECUTE IMMEDIATE FROM @WS_DM_KIT.PUBLIC.DATAMESH_WS/branches/main/sql/listings/dp_supplier_risk_v1.sql;
 
 USE ROLE ACCOUNTADMIN;
