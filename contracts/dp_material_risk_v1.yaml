@@ -27,7 +27,7 @@ ownership:
 semantics:
   business_terms:
     - term: Open purchase order
-      definition: A purchase order whose SAP status is OPEN.
+      definition: A purchase order whose SAP status is OPEN (IS_OPEN = TRUE).
     - term: High-risk supplier
       definition: A supplier rated HIGH or CRITICAL in DP_SUPPLIER_RISK_V1.
     - term: Material at risk
@@ -44,7 +44,7 @@ granularity:
   primary_key: [MATERIAL_ID]
   foreign_keys:
     - column: MATERIAL_ID
-      references: SAP material master (S4_ZMATERIALS_DP_DELTA_SHARING_V1)
+      references: WS_PROCUREMENT_DB.SILVER.SV_MATERIAL.MATERIAL_ID (SAP material master)
 
 # 5. QUALITY
 quality:

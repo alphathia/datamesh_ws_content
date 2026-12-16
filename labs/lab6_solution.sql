@@ -37,7 +37,9 @@ USE ROLE WS_PROCUREMENT_PROVIDER;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE WS_DM_WH;
 
-CREATE DYNAMIC TABLE IF NOT EXISTS WS_PROCUREMENT_DB.GOLD.DP_MATERIAL_RISK_V1
+-- CREATE OR REPLACE on purpose: if Cortex Code created its own version while drafting,
+-- this replaces it with the reference version. The quality checks are re-attached in C.
+CREATE OR REPLACE DYNAMIC TABLE WS_PROCUREMENT_DB.GOLD.DP_MATERIAL_RISK_V1
     TARGET_LAG = '1 day'
     WAREHOUSE = WS_DM_WH
     REFRESH_MODE = FULL
