@@ -27,7 +27,8 @@ Follow **[docs/PREWORK_GUIDE.md](docs/PREWORK_GUIDE.md)**. You will:
 | 2 | [Internal Sharing](labs/lab2_internal_sharing.md) |
 | 3 | [Internal Marketplace](labs/lab3_internal_marketplace.md) |
 | 4 | [Snowflake Marketplace and Consumer Hub](labs/lab4_marketplace_consumer_hub.md) |
-| 5 and 6 | Added as the workshop is built |
+| 5 | [Federated Governance with Horizon Catalog](labs/lab5_federated_governance.md) |
+| 6 | [Self-Service Data Platform with Cortex Code](labs/lab6_cortex_code_data_product.md) |
 
 ## Clean up
 
