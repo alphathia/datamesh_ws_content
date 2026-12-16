@@ -1,0 +1,115 @@
+# Data contract: DP_MATERIAL_RISK_V1 (Material Risk)
+# Template: contracts/TEMPLATE.yaml. All data is synthetic.
+# Reference answer for Lab 6: compare what Cortex Code drafted with this file.
+contract_standard: WS_DM_CONTRACT_V1
+
+product:
+  name: DP_MATERIAL_RISK_V1
+  title: Material risk (Procurement)
+  version: 1.0.0
+  status: draft
+  object: WS_PROCUREMENT_DB.GOLD.DP_MATERIAL_RISK_V1
+  object_type: DYNAMIC TABLE
+
+# 1. BUSINESS PURPOSE
+business_purpose: >-
+  For every SAP material, how much of its open purchase order value sits with high-risk
+  suppliers, so that buyers can see which materials need a second source first.
+
+# 2. OWNERSHIP
+ownership:
+  domain: PROCUREMENT
+  owner_role: WS_PROCUREMENT_PROVIDER
+  product_owner: Head of Procurement Operations
+  steward_contact: WS_GOVERNANCE_DB.STANDARDS.PROCUREMENT_DATA_TEAM
+
+# 3. SEMANTICS (plain text in Part 1; formalised as a semantic view in Part 2)
+semantics:
+  business_terms:
+    - term: Open purchase order
+      definition: A purchase order whose SAP status is OPEN.
+    - term: High-risk supplier
+      definition: A supplier rated HIGH or CRITICAL in DP_SUPPLIER_RISK_V1.
+    - term: Material at risk
+      definition: A material with open order value at one or more high-risk suppliers.
+  measures:
+    - name: HIGH_RISK_OPEN_VALUE
+      definition: Sum of open order value for the material placed with high-risk suppliers.
+      unit: Order currency
+  note: Risk ratings come from the Risk domain's product, read through its listing.
+
+# 4. GRANULARITY
+granularity:
+  grain: One row per SAP material that has at least one purchase order.
+  primary_key: [MATERIAL_ID]
+  foreign_keys:
+    - column: MATERIAL_ID
+      references: SAP material master (S4_ZMATERIALS_DP_DELTA_SHARING_V1)
+
+# 5. QUALITY
+quality:
+  schedule: TRIGGER_ON_CHANGES
+  checks:
+    - name: MATERIAL_ID_UNIQUE
+      metric: SNOWFLAKE.CORE.DUPLICATE_COUNT
+      column: MATERIAL_ID
+      expectation: VALUE = 0
+      severity: blocking
+    - name: MATERIAL_ID_NOT_NULL
+      metric: SNOWFLAKE.CORE.NULL_COUNT
+      column: MATERIAL_ID
+      expectation: VALUE = 0
+      severity: blocking
+
+# 6. FRESHNESS
+freshness:
+  target_lag: 1 day
+  source_refresh: The SAP BDC data products are refreshed by SAP; supplier risk follows within one day.
+
+# 7. GOVERNANCE
+governance:
+  classification: INTERNAL
+  discoverable_by: Not yet published (status draft).
+  access: WS_PROCUREMENT_PROVIDER only until the owner publishes it.
+  approval: WS_PROCUREMENT_PROVIDER approves each access request.
+  usage_rights: Derived from SAP data received through SAP BDC Connect and from the Risk domain's product; internal use only.
+
+# 8. CONSUMPTION
+consumption:
+  interface: Dynamic table in WS_PROCUREMENT_DB.GOLD.
+  columns:
+    - name: MATERIAL_ID
+      type: TEXT
+      description: SAP material number. Primary key.
+    - name: MATERIAL_DESCRIPTION
+      type: TEXT
+      description: Material description from the SAP material master.
+    - name: CRITICALITY_SCORE
+      type: NUMBER(5,2)
+      description: How critical the material is to production, from the SAP material master.
+    - name: SUPPLIER_COUNT
+      type: NUMBER(18,0)
+      description: Number of suppliers with purchase orders for the material.
+    - name: HIGH_RISK_SUPPLIER_COUNT
+      type: NUMBER(18,0)
+      description: Number of those suppliers rated HIGH or CRITICAL.
+    - name: OPEN_ORDER_VALUE
+      type: NUMBER(18,2)
+      description: Total open purchase order value for the material.
+    - name: HIGH_RISK_OPEN_VALUE
+      type: NUMBER(18,2)
+      description: Open purchase order value for the material with high-risk suppliers.
+    - name: IS_AT_RISK
+      type: BOOLEAN
+      description: TRUE when open order value sits with at least one high-risk supplier.
+  example_query: |
+    SELECT MATERIAL_ID, MATERIAL_DESCRIPTION, HIGH_RISK_OPEN_VALUE
+    FROM WS_PROCUREMENT_DB.GOLD.DP_MATERIAL_RISK_V1
+    WHERE IS_AT_RISK ORDER BY HIGH_RISK_OPEN_VALUE DESC;
+  support: procurement-data@example.com (Procurement data team)
+
+lineage:
+  sources:
+    - WS_PROCUREMENT_DB.SILVER.SV_MATERIAL (SAP material master)
+    - WS_PROCUREMENT_DB.SILVER.SV_PURCHASE_ORDER (SAP purchase orders)
+    - ORGDATACLOUD$INTERNAL$DP_SUPPLIER_RISK_V1 (Risk domain product, through its listing)
